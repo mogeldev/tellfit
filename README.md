@@ -5,7 +5,7 @@
 **[⬇️ Neueste Version herunterladen](https://github.com/mogeldev/tellfit/releases/latest)** · Android 10 oder neuer
 
 - 💬 **Chat:** Erzähl, was du gemacht hast („bin 30 Minuten gelaufen“), Tellfit trägt es ein, lobt und schlägt den nächsten machbaren Schritt vor
-- ⏰ **Anstupser:** Zu deinen Zeiten meldet sich die KI von selbst per Benachrichtigung, passend zu dem, was du diese Woche schon geschafft hast
+- ⏰ **Anstupser:** Zu deinen Zeiten meldet sich die KI von selbst per Benachrichtigung, passend zu dem, was du diese Woche schon geschafft hast. An deinen Einträgen darf sie dabei nichts ändern
 - 🎭 **Persönlichkeit:** vom sachlichen Assistenten über Trainerin und guten Freund bis zu Yani
 - 🏠 **Heute:** Wochenziel, das Training des Tages zum Abhaken und alles Geschaffte, auch ohne KI von Hand
 - 🏋️ **Fitness:** Trainingspläne mit eigenen Übungen, Ernährungstagebuch mit Strichcode-Scanner, Gewichtsverlauf mit Ziel
@@ -24,13 +24,13 @@ APK laden, antippen und installieren. Beim ersten Start einen KI-Anbieter eintra
 | Tag mit Bewegung | 10 |
 | Dranbleiben | 2 mehr für jeden weiteren Tag in Folge, höchstens 10 |
 
-Abgehakte Übungen zählen als Bewegung. Steht im Plan keine Dauer, rechnet die App zwei Minuten je Satz. Essen und Gewicht geben keine Punkte. Gespeichert werden Punkte nicht, die App rechnet sie immer aus den Einträgen.
+Abgehakte Übungen zählen als Bewegung. Steht im Plan keine Dauer, schätzt die App sie: zwei Minuten je Satz samt Pause, bei Sekunden-Übungen die Sekunden plus eine Minute Pause, sonst sechs Minuten je Kilometer. Eintragen lässt sich nur, was schon gemacht ist, keine Bewegung in der Zukunft. Essen und Gewicht geben keine Punkte. Gespeichert werden Punkte nicht, die App rechnet sie immer aus den Einträgen.
 
-Etappen gibt es für Punkte (100 bis 10.000), Tage in Folge (3 bis 30), Zeit (5 bis 100 Stunden) und Strecke (10 bis 500 km). Sie stehen in `Points.kt`.
+Die Bestenliste vergleicht nur deine eigenen Wochen miteinander. Die 17 Etappen gibt es für Punkte (100 bis 10.000), Tage in Folge (3 bis 30), Zeit (5 bis 100 Stunden) und Strecke (10 bis 500 km). Sie stehen in `Points.kt`.
 
 ## Deine Daten
 
-Einträge und Chats liegen auf dem Handy. An den KI-Anbieter gehen die Chat-Nachrichten samt Fotos, das Gedächtnis und dein Stand (Minuten, Punkte, Training des Tages und die letzten Bewegungen), auch bei jedem Anstupser. Ernährung und Gewicht nur, wenn die KI sie für eine Antwort liest. Bei der Lebensmittelsuche gehen Suchtext oder Strichcode an [Open Food Facts](https://openfoodfacts.org).
+Einträge und Chats liegen auf dem Handy. Ein Backup enthält beides unverschlüsselt, aber keine API-Keys. An den KI-Anbieter gehen die Chat-Nachrichten samt Fotos, das Gedächtnis und dein Stand (Minuten, Punkte, Training des Tages und die letzten Bewegungen), auch bei jedem Anstupser. Ernährung und Gewicht nur, wenn die KI sie für eine Antwort liest. Bei der Lebensmittelsuche gehen Suchtext oder Strichcode an [Open Food Facts](https://openfoodfacts.org).
 
 ## Entwickeln
 
@@ -45,7 +45,7 @@ Einträge und Chats liegen auf dem Handy. An den KI-Anbieter gehen die Chat-Nach
 | `Notify.kt` | Wecker, Anstupser, Benachrichtigungen, Vordergrunddienst |
 | `MainActivity.kt` | Chat, Heute, Einstellungen (Compose) |
 
-`./gradlew testDebugUnitTest` testet, `./gradlew assembleDebug` baut. Für eine Release-APK nennt die Gradle-Eigenschaft `tellfit.keystore` (in `~/.gradle/gradle.properties`) eine Properties-Datei mit `storeFile`, `storePassword`, `keyAlias` und `keyPassword`.
+`./gradlew testDebugUnitTest` testet, `./gradlew assembleDebug` baut. Die Version steht in `app/build.gradle.kts` und in `APP` in `Agent.kt`. Für eine Release-APK nennt die Gradle-Eigenschaft `tellfit.keystore` (in `~/.gradle/gradle.properties`) eine Properties-Datei mit `storeFile`, `storePassword`, `keyAlias` und `keyPassword`.
 
 ## Lizenz
 
