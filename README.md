@@ -1,0 +1,52 @@
+# Tellfit
+
+**Dein KI-Agent, der dich zum Bewegen bringt.**
+
+**[⬇️ Neueste Version herunterladen](https://github.com/mogeldev/tellfit/releases/latest)** · Android 10 oder neuer
+
+- 💬 **Chat:** Erzähl, was du gemacht hast („bin 30 Minuten gelaufen“), Tellfit trägt es ein, lobt und schlägt den nächsten machbaren Schritt vor
+- ⏰ **Anstupser:** Zu deinen Zeiten meldet sich die KI von selbst per Benachrichtigung, passend zu dem, was du diese Woche schon geschafft hast
+- 🎭 **Persönlichkeit:** vom sachlichen Assistenten über Trainerin und guten Freund bis zu Yani
+- 🏠 **Heute:** Wochenziel, das Training des Tages zum Abhaken und alles Geschaffte, auch ohne KI von Hand
+- 🏋️ **Fitness:** Trainingspläne mit eigenen Übungen, Ernährungstagebuch mit Strichcode-Scanner, Gewichtsverlauf mit Ziel
+- ⭐ **Punkte:** Zeitverlauf nach Tagen und Wochen, Bestenliste deiner stärksten Wochen und Etappenziele
+- ↩️ Rückgängig, 🌍 Deutsch oder Englisch, 💾 Backup
+
+## Loslegen
+
+APK laden, antippen und installieren. Beim ersten Start einen KI-Anbieter eintragen (Adresse und API-Key) und ein Modell wählen. Es geht jede OpenAI-kompatible Schnittstelle, auch ein eigener Server im WLAN. Danach unter „Heute“ einen Anstupser anlegen.
+
+## Punkte
+
+| Wofür | Punkte |
+|---|---|
+| Bewegung | 1 je Minute |
+| Tag mit Bewegung | 10 |
+| Dranbleiben | 2 mehr für jeden weiteren Tag in Folge, höchstens 10 |
+
+Abgehakte Übungen zählen als Bewegung. Steht im Plan keine Dauer, rechnet die App zwei Minuten je Satz. Essen und Gewicht geben keine Punkte. Gespeichert werden Punkte nicht, die App rechnet sie immer aus den Einträgen.
+
+Etappen gibt es für Punkte (100 bis 10.000), Tage in Folge (3 bis 30), Zeit (5 bis 100 Stunden) und Strecke (10 bis 500 km). Sie stehen in `Points.kt`.
+
+## Deine Daten
+
+Einträge und Chats liegen auf dem Handy. An den KI-Anbieter gehen die Chat-Nachrichten samt Fotos, das Gedächtnis und dein Stand (Minuten, Punkte, Training des Tages und die letzten Bewegungen), auch bei jedem Anstupser. Ernährung und Gewicht nur, wenn die KI sie für eine Antwort liest. Bei der Lebensmittelsuche gehen Suchtext oder Strichcode an [Open Food Facts](https://openfoodfacts.org).
+
+## Entwickeln
+
+| Datei | Verantwortung |
+|---|---|
+| `Agent.kt` | Chats, Agent-Schleife, Tools, Persönlichkeiten, Anbieter |
+| `Store.kt` | SQLite, Prüfung der Einträge, Rückgängig |
+| `Movement.kt` | Wochenminuten, Serie, Training abhaken, Stand für die KI, nächster Anstupser |
+| `Points.kt`, `PointsScreen.kt` | Punkte, Bestenliste, Zeitverlauf, Etappen |
+| `FitnessScreen.kt` | Trainingspläne und Übungen |
+| `Nutrition.kt`, `NutritionScreen.kt` | Ernährung, Open Food Facts, Gewicht |
+| `Notify.kt` | Wecker, Anstupser, Benachrichtigungen, Vordergrunddienst |
+| `MainActivity.kt` | Chat, Heute, Einstellungen (Compose) |
+
+`./gradlew testDebugUnitTest` testet, `./gradlew assembleDebug` baut. Für eine Release-APK nennt die Gradle-Eigenschaft `tellfit.keystore` (in `~/.gradle/gradle.properties`) eine Properties-Datei mit `storeFile`, `storePassword`, `keyAlias` und `keyPassword`.
+
+## Lizenz
+
+© 2026 [mogeldev](https://github.com/mogeldev), [PolyForm Strict License 1.0.0](LICENSE.md). Teile anderer Urheber: [NOTICE.md](NOTICE.md).

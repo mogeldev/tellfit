@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sprechblase (tell) mit zwei Pfeilen nach oben (fit). Die Pfeile sind ausgeschnitten: So taugt die Form auch einfarbig für "Symbole mit Design" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#12372A"
+        android:fillType="evenOdd"
+        android:pathData="M41 32H67A12.5 12.5 0 0 1 79.5 44.5V58.5A12.5 12.5 0 0 1 67 71H53L42.6 79.6A1.6 1.6 0 0 1 40 78.4V71A12.5 12.5 0 0 1 28.5 58.5V44.5A12.5 12.5 0 0 1 41 32Z
+            M54 37L65 48L61.5 51.5L54 44L46.5 51.5L43 48Z
+            M54 50L65 61L61.5 64.5L54 57L46.5 64.5L43 61Z" />
+</vector>
