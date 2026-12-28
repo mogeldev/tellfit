@@ -25,7 +25,9 @@ fun initApp(ctx: Context) {
     Store.load(app.getDatabasePath("tellfit.db"))
     Agent.loadProviders(app) // vor den Chats: ältere Chats übernehmen das zuletzt gewählte Modell
     Agent.load(app.noBackupFilesDir)
+    Tracker.load(app.noBackupFilesDir)
     Store.onChange = { if (it == "nudges") Notify.sync(app, edited = true) }
+    Steps.sync(app)
     Notify.sync(app) // "Beenden erzwingen" löscht alle Alarme; beim nächsten Start neu planen
 }
 
@@ -142,7 +144,7 @@ class WorkService : Service() {
     }
 }
 
-/** Wecker, Neustart, neue Uhrzeit oder Zeitzone: [initApp] stupst bei Bedarf an und plant neu. */
+/** Wecker, Neustart, Update der App, neue Uhrzeit oder Zeitzone: [initApp] stupst bei Bedarf an, plant neu und startet den Schrittzähler. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         // Direkt nach dem Einschalten verbietet Android 15 den Vordergrunddienst und beendet die App: Verpasstes fällt dann aus

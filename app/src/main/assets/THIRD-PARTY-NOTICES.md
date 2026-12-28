@@ -12,6 +12,8 @@ Tellfit enthält oder nutzt die folgenden Teile anderer Urheber. Für sie gilt j
 
 Produktdaten im Ernährungstagebuch stammen von [Open Food Facts](https://openfoodfacts.org), © Mitwirkende bei Open Food Facts, [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/), Inhalte unter der [Database Contents License](https://opendatacommons.org/licenses/dbcl/1-0/). Die App fragt sie einzeln ab, enthalten sind sie nicht.
 
+Die Karte im Live-Tracking stammt von [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap-Mitwirkende, Daten unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Die App lädt die gezeigten Kartenbilder bei Bedarf, enthalten sind sie nicht.
+
 ## Apache License 2.0
 
 ```

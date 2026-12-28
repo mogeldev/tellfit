@@ -107,17 +107,17 @@ internal fun weekBars(scores: List<Score>, today: LocalDate): List<PointsBar> {
     return weeks.mapIndexed { i, w -> PointsBar(if (i == 0 || weeks[i - 1].month != w.month) w.format(dateFormat("MMM")) else "", if (w == monday(today)) tr("Diese Woche", "This week") else weekName(w), byWeek[w] ?: 0) }
 }
 
-/** Balken über die Zeit, der letzte ist jetzt. Antippen zeigt den Wert darüber. */
+/** Balken über die Zeit, der letzte ist jetzt. Antippen zeigt den Wert darüber, [text] macht ihn lesbar. */
 @Composable
-private fun PointsChart(bars: List<PointsBar>, modifier: Modifier) {
+internal fun PointsChart(bars: List<PointsBar>, modifier: Modifier, text: (Int) -> String = ::points) {
     var chosen by remember(bars) { mutableIntStateOf(bars.lastIndex) }
     val max = bars.maxOf { it.points }.coerceAtLeast(1)
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
-        Text("${bars[chosen].title}: ${points(bars[chosen].points)}", Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+        Text("${bars[chosen].title}: ${text(bars[chosen].points)}", Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
         Row(Modifier.fillMaxWidth().height(140.dp).selectableGroup()) {
             bars.forEachIndexed { i, b ->
-                Box(Modifier.weight(1f).fillMaxHeight().selectable(i == chosen) { chosen = i }.semantics { contentDescription = "${b.title}: ${points(b.points)}" }, contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.weight(1f).fillMaxHeight().selectable(i == chosen) { chosen = i }.semantics { contentDescription = "${b.title}: ${text(b.points)}" }, contentAlignment = Alignment.BottomCenter) {
                     if (b.points > 0) Box(Modifier.fillMaxWidth(0.65f).fillMaxHeight(b.points / max.toFloat()).background(if (i == chosen) colors.primary else colors.primary.copy(alpha = 0.65f), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
                 }
             }

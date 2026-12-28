@@ -54,7 +54,9 @@ fun status(ctx: Context, today: LocalDate): String {
     val week = weekMinutes(activity, today)
     val now = minutes(activity, today, today)
     val run = streak(scores(activity, today), today)
+    val steps = stepsOn(Store.list("steps"), today)
     return tr("Bewegung heute: $now min, diese Woche: $week von ${weekGoal()} min, Tage in Folge: $run", "Movement today: $now min, this week: $week of ${weekGoal()} min, days in a row: $run") +
+        (if (steps == null) "" else tr(", Schritte heute: $steps", ", steps today: $steps")) +
         (if (plan.isEmpty()) "" else tr(". Training heute laut Plan: ", ". Workout planned for today: ") + plan) +
         (if (latest.isEmpty()) "" else tr(". Zuletzt: ", ". Latest: ") + latest) + ". " + pointsStatus(activity, today)
 }

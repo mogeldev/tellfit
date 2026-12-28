@@ -11,4 +11,6 @@ Die selbst geschriebenen Teile von Tellfit stehen unter der [PolyForm Strict Lic
 
 Produktdaten für das Ernährungstagebuch holt die App bei Bedarf von [Open Food Facts](https://openfoodfacts.org) (Open Database License). Sie sind nicht enthalten.
 
+Die Karte im Live-Tracking zeigt Bilder von [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap-Mitwirkende, Daten unter der Open Database License). Die App lädt sie bei Bedarf, enthalten sind sie nicht.
+
 Alle Lizenztexte dazu: [THIRD-PARTY-NOTICES.md](app/src/main/assets/THIRD-PARTY-NOTICES.md), auch in der App-Datei enthalten.

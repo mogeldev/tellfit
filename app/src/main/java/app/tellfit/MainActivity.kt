@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge() // Hell/Dunkel wechselt ohne neue Activity: Die Symbole der Statusleiste behielten sonst ihre Farbe
     }
 
-    override fun onStart() { super.onStart(); visible = true }
+    override fun onStart() { super.onStart(); visible = true; Steps.sync(this) } // zeigt gesammelte Schritte sofort
     override fun onStop() { super.onStop(); visible = false }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,8 +106,9 @@ class MainActivity : ComponentActivity() {
         openChat(intent)
     }
 
-    /** Von einer Benachrichtigung: der Chat, aus dem sie kommt. */
+    /** Von einer Benachrichtigung: der Chat, aus dem sie kommt, oder das Tracking. */
     private fun openChat(intent: Intent) {
+        if (intent.getBooleanExtra(TrackService.OPEN, false)) { trackOpen = true; toTrack = true }
         val id = intent.getStringExtra(Notify.CHAT) ?: return
         Agent.chats.find { it.id == id }?.let { Agent.open(it); toChat = true }
     }
@@ -173,6 +174,7 @@ internal fun textOrNull(s: String): (@Composable () -> Unit)? = if (s.isBlank())
 
 /** Ein Tipp auf eine Benachrichtigung will zum Chat, auch wenn gerade der andere Tab offen ist. */
 private var toChat by mutableStateOf(false)
+private var toTrack by mutableStateOf(false)
 
 @Composable
 fun App() {
@@ -181,6 +183,7 @@ fun App() {
     val snackbar = remember { SnackbarHostState() }
     val ctx = LocalContext.current
     LaunchedEffect(toChat) { if (toChat) { tab = 0; toChat = false } }
+    LaunchedEffect(toTrack) { if (toTrack) { tab = 1; toTrack = false } }
     LaunchedEffect(deleted) {
         val (text, changes) = deleted ?: return@LaunchedEffect
         val tapped = snackbar.showSnackbar(text, tr("Rückgängig", "Undo"), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
@@ -200,7 +203,7 @@ fun App() {
         Box(Modifier.padding(p).consumeWindowInsets(p).imePadding()) {
             when (tab) {
                 0 -> drafts.SaveableStateProvider(0) { ChatTab() }
-                1 -> TodayTab()
+                1 -> if (trackOpen) TrackPage { trackOpen = false } else TodayTab()
                 2 -> FitnessTab()
                 else -> PointsTab()
             }
@@ -542,7 +545,7 @@ private fun BackupDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(tr("Speichert alle Einträge, Chats und Einstellungen in einer Datei, z. B. für ein neues Handy. API-Keys sind nicht dabei.", "Saves all entries, chats and settings in one file, e.g. for a new phone. API keys are not included."))
-                Text(tr("Die Datei ist nicht verschlüsselt: Wer sie hat, kann deine Einträge und Chats lesen.", "The file is not encrypted: anyone who has it can read your entries and chats."))
+                Text(tr("Die Datei ist nicht verschlüsselt: Wer sie hat, kann deine Einträge, Strecken und Chats lesen.", "The file is not encrypted: anyone who has it can read your entries, routes and chats."))
                 // Dateitypen vergibt jede Cloud anders, deshalb alle erlauben
                 Button({ save.launch("Tellfit-${LocalDate.now()}.zip") }, Modifier.fillMaxWidth(), enabled = !working) { Text(tr("Backup speichern", "Save backup")) }
                 OutlinedButton({ load.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), enabled = !working) { Text(tr("Backup einlesen", "Restore backup")) }
@@ -552,7 +555,7 @@ private fun BackupDialog(onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onDismiss) { Text(tr("Fertig", "Done")) } },
     )
-    if (wiping) Confirm(tr("Alle Einträge löschen?", "Delete all entries?"), tr("Alle Bewegungen samt Punkten, Trainingspläne, Ernährung, Gewicht, Ziele, Anstupser und das Gedächtnis werden gelöscht. Chats und Einstellungen bleiben erhalten. Nur direkt danach lässt sich das rückgängig machen.", "All movements with their points, workout plans, food, weight, goals, nudges and the memory will be deleted. Chats and settings are kept. This can only be undone right afterwards."), { wiping = false }) {
+    if (wiping) Confirm(tr("Alle Einträge löschen?", "Delete all entries?"), tr("Alle Bewegungen samt Punkten und Strecken, Schritte, Trainingspläne, Ernährung, Gewicht, Ziele, Anstupser und das Gedächtnis werden gelöscht. Chats und Einstellungen bleiben erhalten. Nur direkt danach lässt sich das rückgängig machen.", "All movements with their points and routes, steps, workout plans, food, weight, goals, nudges and the memory will be deleted. Chats and settings are kept. This can only be undone right afterwards."), { wiping = false }) {
         try {
             delete(tr("Alle Einträge gelöscht", "All entries deleted")) { Store.replaceAll(JSONArray()) }
             onDismiss()
@@ -744,6 +747,8 @@ private fun TodayTab() {
     var editing by rememberSaveable(stateSaver = ITEM) { mutableStateOf(null) }
     var nudge by rememberSaveable(stateSaver = ITEM) { mutableStateOf(null) }
     var aiming by rememberSaveable { mutableStateOf(false) }
+    var route by rememberSaveable { mutableStateOf<Int?>(null) } // Bewegung, deren Strecke zu sehen ist
+    activity.find { it.getInt("id") == route }?.let { return RoutePage(it) { route = null } }
     val plan = workout(ctx, today)
     Column {
         Header(tr("Heute", "Today")) { SettingsMenu() }
@@ -767,6 +772,8 @@ private fun TodayTab() {
                     }
                 }
                 Button({ editing = JSONObject() }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text(tr("Bewegung eintragen", "Add movement")) }
+                TrackEntry()
+                StepRow(today)
             }
             if (plan.isNotEmpty()) item { Section(tr("Training", "Workout")) }
             items(plan, { "w${it.getInt("id")}" }) { e ->
@@ -803,8 +810,13 @@ private fun TodayTab() {
             items(activity.sortedWith(compareByDescending<JSONObject> { it.getString("date") }.thenByDescending { it.getInt("id") }), { it.getInt("id") }) { a ->
                 ListItem(
                     headlineContent = { Text(a.getString("name")) },
-                    supportingContent = { Text("${LocalDate.parse(a.getString("date")).format(DAY)} · ${amounts(a)}") },
-                    trailingContent = { DeleteButton("activity", a.getInt("id")) },
+                    supportingContent = { Text("${LocalDate.parse(a.getString("date")).format(DAY)} · ${details(a)}") },
+                    trailingContent = {
+                        Row {
+                            if (a.optInt("route") > 0) IconButton({ route = a.getInt("id") }) { Icon(Icons.Default.LocationOn, tr("Strecke ansehen", "View route")) }
+                            DeleteButton("activity", a.getInt("id"))
+                        }
+                    },
                     modifier = Modifier.clickable(onClickLabel = tr("Bearbeiten", "Edit")) { editing = a },
                 )
             }
@@ -821,15 +833,19 @@ private fun ActivityDialog(item: JSONObject, onDismiss: () -> Unit) {
     var date by rememberSaveable { mutableStateOf(item.optString("date").ifEmpty { "${LocalDate.now()}" }) }
     var min by rememberSaveable { mutableStateOf(if (item.has("minutes")) "${item.getInt("minutes")}" else "") }
     var km by rememberSaveable { mutableStateOf(if (item.has("km")) decimalText(item.getDouble("km")) else "") }
+    val burned = (item.opt("kcal") as? Number)?.toInt() // nur nach dem Live-Tracking: Wer die Dauer ändert, kann sie mit anpassen
+    var kcal by rememberSaveable { mutableStateOf(burned?.toString().orEmpty()) }
+    val energy = number(kcal)
     val minutes = number(min, 1_440.0, 1.0)
     val distance = number(km, 1_000.0)
     val future = LocalDate.parse(date) > LocalDate.now()
-    EditDialog(if (item.has("id")) tr("Bewegung bearbeiten", "Edit movement") else tr("Was hast du gemacht?", "What did you do?"), name.isNotBlank() && minutes != null && (km.isBlank() || distance != null) && !future, onDismiss, {
-        upsert("activity", item, JSONObject().put("name", name.trim()).put("date", date).put("minutes", minutes!!.toInt()).put("km", distance ?: JSONObject.NULL))
+    EditDialog(if (item.has("id")) tr("Bewegung bearbeiten", "Edit movement") else tr("Was hast du gemacht?", "What did you do?"), name.isNotBlank() && minutes != null && (km.isBlank() || distance != null) && (kcal.isBlank() || energy != null) && !future, onDismiss, {
+        upsert("activity", item, JSONObject().put("name", name.trim()).put("date", date).put("minutes", minutes!!.toInt()).put("km", distance ?: JSONObject.NULL).apply { if (burned != null) put("kcal", energy ?: JSONObject.NULL) })
     }) {
         OutlinedTextField(name, { name = it.take(200) }, label = { Text(tr("Bewegung, z. B. Spaziergang", "Movement, e.g. walk")) }, singleLine = true)
         NumberField(min, tr("Minuten", "Minutes"), ok = min.isBlank() || minutes != null) { min = it }
         NumberField(km, "km (optional)", ok = km.isBlank() || distance != null) { km = it }
+        if (burned != null) NumberField(kcal, "kcal (optional)") { kcal = it }
         DateField(tr("Tag", "Day"), LocalDate.parse(date)) { date = "$it" }
         if (future) Text(tr("Dieser Tag kommt erst noch.", "This day is still to come."), color = MaterialTheme.colorScheme.error)
     }
