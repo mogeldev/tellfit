@@ -62,7 +62,7 @@ class TrackScreenTest {
 
         // Schalter
         tap("Today"); shows("Counts in the background with little battery use")
-        tap("Step counter"); assertTrue(Steps.on)
+        tap("Step counter"); assertTrue(Steps.on); shows("Counting too few?")
         Store.add("steps", JSONObject().put("date", "${LocalDate.now()}").put("steps", 10_000)); idle()
         shows("10,000 steps"); shows("about 7 km")
         tap("10,000 steps"); shows("Today: 10,000 steps"); tap("Done")

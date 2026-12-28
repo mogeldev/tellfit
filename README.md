@@ -35,7 +35,7 @@ Die Bestenliste vergleicht nur deine eigenen Wochen miteinander. Die 21 Etappen 
 
 „Live tracken“ steht unter „Heute“. Die Aufzeichnung läuft auch bei ausgeschaltetem Bildschirm weiter, pausieren geht auch über die Benachrichtigung. Gespeichert zählt sie wie jede andere Bewegung.
 
-Den Schrittzähler schaltest du ebenfalls unter „Heute“ ein und aus, am Anfang ist er aus. Das Zählen übernimmt der Sensor-Chip des Handys, die App holt den Stand im Hintergrund nur etwa alle fünf Minuten ab. Android verlangt dafür eine dauerhafte Benachrichtigung; in den Android-Einstellungen lässt sie sich ausblenden.
+Den Schrittzähler schaltest du ebenfalls unter „Heute“ ein und aus, am Anfang ist er aus. Das Zählen übernimmt der Sensor-Chip des Handys, die App holt den Stand im Hintergrund nur etwa alle fünf Minuten ab. Android verlangt dafür eine dauerhafte Benachrichtigung; in den Android-Einstellungen lässt sie sich ausblenden. Manche Handys beenden Apps trotzdem, um Strom zu sparen: Dann Tellfit unter „Heute“ davon ausnehmen.
 
 Kalorien sind Schätzungen samt Ruheumsatz, aus Tempo, Dauer und deinem zuletzt eingetragenen Gewicht (ohne Eintrag 75 kg): Gehen und Laufen nach den Formeln des ACSM, Radfahren und Wandern nach dem Compendium of Physical Activities. Für Schritte gelten 0,7 m Schrittlänge und 5 km/h.
 

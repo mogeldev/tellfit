@@ -190,6 +190,9 @@ internal fun RoutePage(a: JSONObject, onClose: () -> Unit) {
 
 // ---------- Schritte ----------
 
+@SuppressLint("BatteryLife") // Google Play erlaubt das nur wenigen Apps. Für einen Schrittzähler ist es der Zweck, und Tellfit gibt es nicht dort
+private fun unrestrict(ctx: Context) = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", ctx.packageName, null))
+
 /** Auf „Heute“: Schritte und der Schalter dafür. */
 @Composable
 internal fun StepRow(today: LocalDate) {
@@ -198,10 +201,12 @@ internal fun StepRow(today: LocalDate) {
     var allowed by remember { mutableStateOf(Steps.allowed(ctx)) }
     var refused by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(false) }
+    var free by remember { mutableStateOf(Steps.unrestricted(ctx)) }
     val exists = remember { Steps.sensor(ctx) != null }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val before = allowed
         allowed = Steps.allowed(ctx)
+        free = Steps.unrestricted(ctx)
         if (allowed) refused = false
         if (allowed && !before) Steps.sync(ctx) // gerade in den Einstellungen erlaubt
     }
@@ -230,6 +235,7 @@ internal fun StepRow(today: LocalDate) {
         modifier = if (steps.isEmpty()) Modifier else Modifier.clickable(onClickLabel = tr("Verlauf", "History")) { history = true },
     )
     if (refused) TextButton({ openAppSettings(ctx) }) { Text(tr("Zum Zählen braucht Tellfit die Erlaubnis für körperliche Aktivität. Hier erlauben.", "To count steps, Tellfit needs the physical activity permission. Allow it here."), color = MaterialTheme.colorScheme.error) }
+    if (on && !free) TextButton({ runCatching { ctx.startActivity(unrestrict(ctx)) } }) { Text(tr("Zählt er zu wenig? Android beendet Apps, um Strom zu sparen. Hier Tellfit davon ausnehmen.", "Counting too few? Android stops apps to save power. Exempt Tellfit here.")) }
     if (history) AlertDialog(
         onDismissRequest = { history = false },
         title = { Text(tr("Deine Schritte", "Your steps")) },

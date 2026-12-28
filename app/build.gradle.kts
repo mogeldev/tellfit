@@ -13,7 +13,7 @@ android {
         applicationId = "app.tellfit"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
+        versionCode = 3
         versionName = "1.1" // auch APP in Agent.kt
     }
     // Die Gradle-Eigenschaft tellfit.keystore nennt die Datei mit den Angaben zum Schlüssel. Fehlt sie, entsteht keine Release-APK, alles andere geht trotzdem.

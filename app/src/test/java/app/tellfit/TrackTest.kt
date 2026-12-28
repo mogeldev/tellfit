@@ -195,15 +195,18 @@ class TrackTest : LlmTest() {
 
     @Test
     fun stepsAreCountedFromReadingToReading() {
-        fun r(counter: Long, boot: Int = 1, day: LocalDate = today) = Reading(counter, boot, day)
-        val yesterday = today.minusDays(1)
-        assertEquals(0, newSteps(null, r(5_000), yesterday, false))
-        assertEquals(20, newSteps(r(5_000), r(5_020), yesterday, false)) // die App war kurz aus
-        assertEquals(20, newSteps(r(5_000, day = yesterday), r(5_020), yesterday, true)) // über Mitternacht
-        assertEquals(0, newSteps(r(5_000, day = yesterday), r(9_000), yesterday, false)) // tagelang aus: niemand weiß, von wann sie sind
-        assertEquals(300, newSteps(r(5_000), r(300, boot = 2), today, false)) // Neustart
-        assertEquals(0, newSteps(r(5_000), r(300, boot = 2), yesterday, false))
-        assertEquals(0, newSteps(r(5_000), r(10), yesterday, true))
+        val noon = millis(today.atTime(12, 0)); val h = 3_600_000L
+        fun r(counter: Long, at: Long = noon, boot: Int = 1) = Reading(counter, boot, at)
+        val long = noon - 100 * h // vor Tagen eingeschaltet
+        assertEquals(0, newSteps(null, r(5_000), long, false))
+        assertEquals(20, newSteps(r(5_000, noon - 11 * h), r(5_020), long, false)) // die App war aus, am selben Tag
+        assertEquals(1_500, newSteps(r(5_000, noon - 13 * h), r(6_500, noon - 4 * h), long, false)) // über Nacht beendet
+        assertEquals(20, newSteps(r(5_000, noon - 30 * h), r(5_020), long, true)) // nur keine Schritte gemacht
+        assertEquals(0, newSteps(r(5_000, noon - 30 * h), r(9_000), long, false)) // tagelang aus: niemand weiß, von wann sie sind
+        assertEquals(300, newSteps(r(5_000, noon - 30 * h), r(300, boot = 2), noon - 2 * h, false)) // Neustart
+        assertEquals(0, newSteps(r(5_000, noon - 90 * h), r(300, boot = 2), noon - 50 * h, false))
+        assertEquals(10, newSteps(r(5_000, noon - h), r(10), long, true)) // der Sensor fing von vorn an
+        assertEquals(0, newSteps(r(5_000, noon - h), r(4_995), long, false)) // veralteter Stand
     }
 
     @Test
@@ -220,11 +223,14 @@ class TrackTest : LlmTest() {
 
         idle(3 * 60) // Laufzeit des Handys, sonst lägen die Zeitstempel vor dem Einschalten
         val service = Robolectric.buildService(StepService::class.java, Intent()).create().startCommand(0, 1)
-        counter(1_000)
+        counter(1_000, ago = 100)
         for (i in 1..100) counter(1_000 + i, ago = 100L - i) // gesammelt, kommt in einem Schwung
         assertEquals(null, stepsOn(Store.list("steps"), today))
         idle(2)
         assertEquals(100, Store.list("steps").sumOf { it.getInt("steps") }) // um Mitternacht auf zwei Tage verteilt
+        // Der direkte Zuhörer war schneller, dann kommt das Gesammelte nach: nicht doppelt zählen
+        counter(1_100); counter(1_040, ago = 50); counter(1_100); idle(2)
+        assertEquals(100, Store.list("steps").sumOf { it.getInt("steps") })
         assertTrue(nm.getNotification(-2).extras.getString(Notification.EXTRA_TITLE)!!.endsWith("Schritte heute"))
         service.destroy()
 
