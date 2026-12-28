@@ -35,7 +35,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Kennung der App bei Diensten, die eine verlangen. Mit der Version in build.gradle.kts ändern. */
-const val APP = "Tellfit/1.0"
+const val APP = "Tellfit/1.1"
 const val DEFAULT_URL = "https://api.openai.com/v1"
 /** Vorlagen für neue KI-Schnittstellen: Name und Base-URL. */
 val PRESETS = listOf(
