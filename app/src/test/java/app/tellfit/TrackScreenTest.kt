@@ -87,5 +87,9 @@ class TrackScreenTest {
         shows("7 min, 2.35 km"); tap("View route"); shows("Map with your route"); shows("Duration"); tap("Back")
         tap("Cycling"); shows("kcal (optional)"); tap("Cancel")
         shows("7 of 150 minutes this week")
+
+        // Schritte in Punkten, Bestenliste und Zeitverlauf: 7 Minuten, 100 für die Schritte, 10 für den Tag
+        tap("Points"); shows("117 points"); shows("10,000 steps"); shows("Good on your feet")
+        tap("Steps"); shows("Today: 10,000 steps"); tap("Weeks"); shows("This week: 10,000 steps")
     }
 }

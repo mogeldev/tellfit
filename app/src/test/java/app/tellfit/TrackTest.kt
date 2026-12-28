@@ -150,7 +150,7 @@ class TrackTest : LlmTest() {
         assertEquals(1.5, a.getDouble("km"), 0.01)
         assertEquals(kcal(Sport.RUN, 1_500.0, 10.1, 80.0), a.getDouble("kcal"), 3.0)
         assertEquals("10 min, 1,5 km · 1.510 Schritte · ${a.getInt("kcal")} kcal", details(a))
-        assertEquals(20, scores(listOf(a), today).single().points) // zählt wie jede andere Bewegung
+        assertEquals(20, scores(listOf(a), emptyList(), today).single().points) // zählt wie jede andere Bewegung
 
         // Strecke: geht mit der Bewegung, kommt mit ihr zurück und nie an die KI
         val route = Store.get("routes", a.getInt("route"))!!
@@ -257,7 +257,6 @@ class TrackTest : LlmTest() {
         val chat = Chat(File.createTempFile("chat", ".json").apply { delete() })
         assertTrue("250" in Agent.runTool("list_items", """{"kind":"steps","from":"$today"}""", chat))
         assertTrue(failed(Agent.runTool("add_item", """{"kind":"steps","item":{"date":"$today","steps":99999}}""", chat)))
-        assertEquals(listOf(40, 250), stepBars(Store.list("steps"), today).takeLast(2).map { it.points })
         // Alles gelöscht, dann weitergelaufen: Rückgängig holt die anderen Tage und legt heute nicht doppelt an
         val undo = mutableListOf<Change>()
         Store.record(undo) { Store.replaceAll(JSONArray()) }

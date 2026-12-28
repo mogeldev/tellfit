@@ -53,12 +53,13 @@ fun status(ctx: Context, today: LocalDate): String {
     val plan = workout(ctx, today).joinToString("; ") { e -> "${e.getString("exercise")} ${amounts(e)}".trim() + " (id ${e.getInt("id")}" + (if (ticked(activity, e, today) == null) "" else tr(", erledigt", ", done")) + ")" }
     val week = weekMinutes(activity, today)
     val now = minutes(activity, today, today)
-    val run = streak(scores(activity, today), today)
-    val steps = stepsOn(Store.list("steps"), today)
+    val scores = scores(activity, Store.list("steps"), today)
+    val run = streak(scores, today)
+    val steps = scores.lastOrNull()?.takeIf { it.date == today }?.steps ?: 0
     return tr("Bewegung heute: $now min, diese Woche: $week von ${weekGoal()} min, Tage in Folge: $run", "Movement today: $now min, this week: $week of ${weekGoal()} min, days in a row: $run") +
-        (if (steps == null) "" else tr(", Schritte heute: $steps", ", steps today: $steps")) +
+        (if (steps == 0) "" else tr(", Schritte heute: $steps", ", steps today: $steps")) +
         (if (plan.isEmpty()) "" else tr(". Training heute laut Plan: ", ". Workout planned for today: ") + plan) +
-        (if (latest.isEmpty()) "" else tr(". Zuletzt: ", ". Latest: ") + latest) + ". " + pointsStatus(activity, today)
+        (if (latest.isEmpty()) "" else tr(". Zuletzt: ", ". Latest: ") + latest) + ". " + pointsStatus(scores, today)
 }
 
 /** An diesen Tagen kommt der Anstupser, ohne "days" an allen. */

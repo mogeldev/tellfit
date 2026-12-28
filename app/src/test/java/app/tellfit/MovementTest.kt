@@ -34,7 +34,7 @@ class MovementTest : LlmTest() {
         empty()
         val wednesday = LocalDate.of(2026, 1, 7)
         fun all() = Store.list("activity")
-        fun days(today: LocalDate) = streak(scores(all(), today), today)
+        fun days(today: LocalDate) = streak(scores(all(), emptyList(), today), today)
         assertEquals(0, days(wednesday))
         moved("2026-01-04", 60) // Sonntag, noch letzte Woche
         moved("2026-01-05", 20); moved("2026-01-05", 10)
@@ -79,7 +79,7 @@ class MovementTest : LlmTest() {
         for (i in 0L..7L) moved(monday.plusDays(i), 20) // acht Tage in Folge, der letzte in der neuen Woche
         moved(monday, 5); moved(monday.plusDays(9), 90); moved(monday.plusDays(30), 500)
         val today = monday.plusDays(9)
-        val s = scores(Store.list("activity"), today)
+        val s = scores(Store.list("activity"), emptyList(), today)
         assertEquals(listOf(35, 32, 34, 36, 38, 40, 40, 40, 100), s.map { it.points }) // höchstens 10 extra, nach der Lücke wieder von vorn, Zukünftiges zählt nicht
         assertEquals(listOf(monday to 255, monday.plusDays(7) to 140), ranking(s))
         val stages = standings(s, today)
@@ -89,15 +89,48 @@ class MovementTest : LlmTest() {
         assertEquals(monday.plusDays(6), stage("Ganze Woche").reached) // bleibt geschafft, auch wenn die Serie gerissen ist
         assertEquals(1.0, stage("Zwei Wochen am Stück").value, 0.0)
         assertEquals(listOf("In Schwung", "Zwei Wochen am Stück", "Fünf Stunden"), nextStages(stages).map { it.stage.title }) // ohne Strecke keine Kilometer
-        assertTrue(pointsStatus(Store.list("activity"), today), pointsStatus(Store.list("activity"), today).startsWith("Punkte heute: 100, insgesamt: 395, diese Woche: 140 (Platz 2 von 2 eigenen Wochen). Nächste Etappen: „In Schwung“ 395 von 500 Punkte"))
-        assertEquals(listOf(0, 0, 0, 0), dayBars(s, today).take(4).map { it.points })
-        assertEquals(listOf(100, 0, 40), dayBars(s, today).reversed().take(3).map { it.points })
-        assertEquals(listOf(0, 255, 140), weekBars(s, today).takeLast(3).map { it.points })
+        assertTrue(pointsStatus(s, today), pointsStatus(s, today).startsWith("Punkte heute: 100, insgesamt: 395, diese Woche: 140 (Platz 2 von 2 eigenen Wochen). Nächste Etappen: „In Schwung“ 395 von 500 Punkte"))
+        assertEquals(listOf(0, 0, 0, 0), dayBars(s, today).take(4).map { it.value })
+        assertEquals(listOf(100, 0, 40), dayBars(s, today).reversed().take(3).map { it.value })
+        assertEquals(listOf(0, 255, 140), weekBars(s, today).takeLast(3).map { it.value })
         // Noch gar nichts gemacht
         assertEquals(0.0, standings(emptyList(), today).sumOf { it.value }, 0.0)
         assertEquals("Punkte heute: 0, insgesamt: 0. Nächste Etappen: „Warmgelaufen“ 0 von 100 Punkte; „Dreierpack“ 0 von 3 Tage in Folge; „Fünf Stunden“ 0 von 300 Minuten", pointsStatus(emptyList(), today))
         // Zehntel addieren sich nicht ganz genau: Zehn Kilometer sind trotzdem zehn
         assertNotNull(standings(listOf(Score(today, 1, (1..100).sumOf { 0.1 }, 1)), today).single { it.stage.title == "Die ersten zehn" }.reached)
+    }
+
+    @Test
+    fun stepsEarnPointsButNeverTwice() {
+        empty()
+        val monday = LocalDate.of(2026, 1, 5)
+        fun steps(day: LocalDate, n: Int) = Store.add("steps", JSONObject().put("date", "$day").put("steps", n))
+        fun tracked(day: LocalDate, minutes: Int, n: Int) = Store.add("activity", JSONObject().put("name", "Laufen").put("date", "$day").put("minutes", minutes).put("steps", n))
+        fun all(today: LocalDate) = scores(Store.list("activity"), Store.list("steps"), today)
+        steps(monday, 5_000)                                              // 50 + 10
+        steps(monday.plusDays(1), 4_999)                                  // 49, zu wenig für einen Tag mit Bewegung
+        steps(monday.plusDays(2), 9_050); tracked(monday.plusDays(2), 30, 5_000) // 30 + 40 übrige + 10
+        steps(monday.plusDays(3), 4_000); moved(monday.plusDays(3), 30, "Abendspaziergang") // 30 + 10 übrige + 12
+        steps(monday.plusDays(4), 2_000); moved(monday.plusDays(4), 60, "Radfahren") // 60 + 20 + 14
+        tracked(monday.plusDays(5), 20, 3_000)                            // Schrittzähler aus: 20 + 16
+        steps(monday.plusDays(6), 50)
+        val today = monday.plusDays(6)
+        val s = all(today)
+        assertEquals(listOf(60, 49, 80, 52, 94, 36, 0), s.map { it.points })
+        assertEquals(listOf(5_000, 4_999, 9_050, 4_000, 2_000, 3_000, 50), s.map { it.steps })
+        assertEquals(listOf(1, 0, 1, 2, 3, 4, 0), s.map { it.run })
+        assertEquals(4, streak(s, today)) // ein paar Schritte am Morgen beenden die Serie nicht
+        assertEquals(0, streak(all(today.plusDays(1)), today.plusDays(1)))
+        assertEquals(listOf(monday to 371), ranking(s))
+        assertEquals(28_099, weekBars(s, today, Score::steps).last().value)
+        assertEquals(listOf(3_000, 50), dayBars(s, today, Score::steps).takeLast(2).map { it.value })
+        val stage = standings(s, today).single { it.stage.title == "Gut zu Fuß" }
+        assertEquals(monday.plusDays(2), stage.reached)
+        assertTrue(pointsStatus(s, today), "„Sechsstellig“ 28.099 von 100.000 Schritte" in pointsStatus(s, today))
+        assertTrue(status(app, today), status(app, today).startsWith("Bewegung heute: 0 min, diese Woche: 140 von 150 min, Tage in Folge: 4, Schritte heute: 50. "))
+        // Eine Woche nur mit ein paar Schritten steht nicht mit 0 Punkten in der Bestenliste
+        steps(monday.minusDays(7), 80)
+        assertEquals(1, ranking(all(today)).size)
     }
 
     @Test

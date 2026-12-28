@@ -25,9 +25,11 @@ import java.time.LocalDate
 @Composable
 internal fun PointsTab() {
     val activity = watch("activity")
+    val steps = watch("steps")
     val today = rememberToday()
     var weekly by rememberSaveable { mutableStateOf(false) }
-    val scores = remember(activity, today) { scores(activity, today) }
+    var walked by rememberSaveable { mutableStateOf(false) } // Zeitverlauf: Schritte statt Punkte
+    val scores = remember(activity, steps, today) { scores(activity, steps, today) }
     val ranks = remember(scores) { ranking(scores) }
     val stages = remember(scores) { standings(scores, today) }
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
@@ -42,15 +44,21 @@ internal fun PointsTab() {
                             LinearProgressIndicator({ (next.value / next.stage.target).toFloat() }, Modifier.fillMaxWidth())
                             Text(tr("Noch ${num(next.stage.target - next.value)} bis „${next.stage.title}“", "${num(next.stage.target - next.value)} to go to “${next.stage.title}”"), color = quiet)
                         }
-                        Text(tr("1 Punkt je Minute, 10 für jeden Tag mit Bewegung und bis zu 10 extra, wenn du dranbleibst.", "1 point per minute, 10 for each day with movement and up to 10 extra for keeping it up."), style = MaterialTheme.typography.bodySmall, color = quiet)
+                        Text(tr("1 Punkt je Minute und je 100 Schritte, 10 für jeden Tag mit Bewegung oder ab ${num(ACTIVE_STEPS.toDouble())} Schritten und bis zu 10 extra, wenn du dranbleibst.", "1 point per minute and per 100 steps, 10 for each day with movement or from ${num(ACTIVE_STEPS.toDouble())} steps, and up to 10 extra for keeping it up."), style = MaterialTheme.typography.bodySmall, color = quiet)
                     }
                 }
                 Section(tr("Zeitverlauf", "Over time"))
+                val counts = scores.any { it.steps > 0 }
+                if (counts) Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!walked, { walked = false }, { Text(tr("Punkte", "Points")) })
+                    FilterChip(walked, { walked = true }, { Text(tr("Schritte", "Steps")) })
+                }
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!weekly, { weekly = false }, { Text(tr("Tage", "Days")) })
                     FilterChip(weekly, { weekly = true }, { Text(tr("Wochen", "Weeks")) })
                 }
-                PointsChart(remember(scores, weekly) { if (weekly) weekBars(scores, today) else dayBars(scores, today) }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                val value = if (walked && counts) Score::steps else Score::points
+                PointsChart(remember(scores, weekly, value) { if (weekly) weekBars(scores, today, value) else dayBars(scores, today, value) }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), if (walked && counts) ::stepText else ::points)
                 Section(tr("Bestenliste", "Leaderboard"))
                 Hint(if (ranks.isEmpty()) tr("Hier stehen deine stärksten Wochen, sobald du dich bewegst.", "Your strongest weeks appear here as soon as you move.") else tr("Deine stärksten Wochen: Du trittst gegen dich selbst an.", "Your strongest weeks: you compete against yourself."))
             }
@@ -58,11 +66,16 @@ internal fun PointsTab() {
             items(ranks.indices.filter { it < 5 || it == current }) { i ->
                 val (week, sum) = ranks[i]
                 val now = i == current
+                val walk = scores.filter { monday(it.date) == week }.sumOf { it.steps }
+                val more = listOfNotNull(
+                    if (walk > 0) stepText(walk) else null,
+                    if (now && i > 0) tr("Noch ${num(ranks[i - 1].second - sum + 1.0)} bis Platz $i", "${num(ranks[i - 1].second - sum + 1.0)} to go to rank $i") else null,
+                ).joinToString(" · ")
                 val style = if (now) FontWeight.Bold else null
                 ListItem(
                     leadingContent = { Text(listOf("🥇", "🥈", "🥉").getOrNull(i) ?: "${i + 1}.", Modifier.widthIn(min = 32.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) },
                     headlineContent = { Text(if (now) tr("Diese Woche", "This week") else weekName(week), fontWeight = style) },
-                    supportingContent = if (now && i > 0) ({ Text(tr("Noch ${num(ranks[i - 1].second - sum + 1.0)} bis Platz $i", "${num(ranks[i - 1].second - sum + 1.0)} to go to rank $i")) }) else null,
+                    supportingContent = textOrNull(more),
                     trailingContent = { Text(points(sum), fontWeight = style, style = MaterialTheme.typography.bodyLarge) },
                 )
             }
@@ -92,16 +105,18 @@ private fun points(n: Int) = if (n == 1) tr("1 Punkt", "1 point") else tr("${num
 
 private fun weekName(monday: LocalDate) = monday.format(dateFormat("d. MMM", "d MMM")) + " – " + monday.plusDays(6).format(dateFormat("d. MMM yyyy", "d MMM yyyy"))
 
-/** Ein Balken: [label] steht darunter (leer: keiner), [title] beim Antippen. */
-internal class PointsBar(val label: String, val title: String, val points: Int)
+internal fun stepText(n: Int) = if (n == 1) tr("1 Schritt", "1 step") else tr("${num(n.toDouble())} Schritte", "${num(n.toDouble())} steps")
 
-internal fun dayBars(scores: List<Score>, today: LocalDate): List<PointsBar> {
+/** Ein Balken: [label] steht darunter (leer: keiner), [title] beim Antippen. */
+internal class PointsBar(val label: String, val title: String, val value: Int)
+
+internal fun dayBars(scores: List<Score>, today: LocalDate, value: (Score) -> Int = Score::points): List<PointsBar> {
     val byDay = scores.associateBy { it.date }
-    return (13L downTo 0L).map { today.minusDays(it) }.map { PointsBar("${it.dayOfMonth}", if (it == today) tr("Heute", "Today") else it.format(DAY), byDay[it]?.points ?: 0) }
+    return (13L downTo 0L).map { today.minusDays(it) }.map { PointsBar("${it.dayOfMonth}", if (it == today) tr("Heute", "Today") else it.format(DAY), byDay[it]?.let(value) ?: 0) }
 }
 
-internal fun weekBars(scores: List<Score>, today: LocalDate): List<PointsBar> {
-    val byWeek = ranking(scores).toMap()
+internal fun weekBars(scores: List<Score>, today: LocalDate, value: (Score) -> Int = Score::points): List<PointsBar> {
+    val byWeek = scores.groupBy { monday(it.date) }.mapValues { (_, days) -> days.sumOf(value) }
     val weeks = (11L downTo 0L).map { monday(today).minusWeeks(it) }
     // Der Monat nur, wo er beginnt: Zwölf Datumsangaben passen nicht nebeneinander
     return weeks.mapIndexed { i, w -> PointsBar(if (i == 0 || weeks[i - 1].month != w.month) w.format(dateFormat("MMM")) else "", if (w == monday(today)) tr("Diese Woche", "This week") else weekName(w), byWeek[w] ?: 0) }
@@ -111,14 +126,14 @@ internal fun weekBars(scores: List<Score>, today: LocalDate): List<PointsBar> {
 @Composable
 internal fun PointsChart(bars: List<PointsBar>, modifier: Modifier, text: (Int) -> String = ::points) {
     var chosen by remember(bars) { mutableIntStateOf(bars.lastIndex) }
-    val max = bars.maxOf { it.points }.coerceAtLeast(1)
+    val max = bars.maxOf { it.value }.coerceAtLeast(1)
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
-        Text("${bars[chosen].title}: ${text(bars[chosen].points)}", Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+        Text("${bars[chosen].title}: ${text(bars[chosen].value)}", Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
         Row(Modifier.fillMaxWidth().height(140.dp).selectableGroup()) {
             bars.forEachIndexed { i, b ->
-                Box(Modifier.weight(1f).fillMaxHeight().selectable(i == chosen) { chosen = i }.semantics { contentDescription = "${b.title}: ${text(b.points)}" }, contentAlignment = Alignment.BottomCenter) {
-                    if (b.points > 0) Box(Modifier.fillMaxWidth(0.65f).fillMaxHeight(b.points / max.toFloat()).background(if (i == chosen) colors.primary else colors.primary.copy(alpha = 0.65f), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
+                Box(Modifier.weight(1f).fillMaxHeight().selectable(i == chosen) { chosen = i }.semantics { contentDescription = "${b.title}: ${text(b.value)}" }, contentAlignment = Alignment.BottomCenter) {
+                    if (b.value > 0) Box(Modifier.fillMaxWidth(0.65f).fillMaxHeight(b.value / max.toFloat()).background(if (i == chosen) colors.primary else colors.primary.copy(alpha = 0.65f), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
                 }
             }
         }

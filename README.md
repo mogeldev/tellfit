@@ -23,16 +23,17 @@ APK laden, antippen und installieren. Beim ersten Start einen KI-Anbieter eintra
 | Wofür | Punkte |
 |---|---|
 | Bewegung | 1 je Minute |
-| Tag mit Bewegung | 10 |
+| Schritte | 1 je 100 |
+| Tag mit Bewegung oder ab 5.000 Schritten | 10 |
 | Dranbleiben | 2 mehr für jeden weiteren Tag in Folge, höchstens 10 |
 
-Abgehakte Übungen zählen als Bewegung. Steht im Plan keine Dauer, schätzt die App sie: zwei Minuten je Satz samt Pause, bei Sekunden-Übungen die Sekunden plus eine Minute Pause, sonst sechs Minuten je Kilometer. Eintragen lässt sich nur, was schon gemacht ist, keine Bewegung in der Zukunft. Essen und Gewicht geben keine Punkte. Gespeichert werden Punkte nicht, die App rechnet sie immer aus den Einträgen.
+Schritte zählen nicht doppelt: Von denen des Tages gehen die aus dem Live-Tracking ab, bei selbst eingetragenem Gehen, Laufen oder Wandern 100 je Minute. Abgehakte Übungen zählen als Bewegung. Steht im Plan keine Dauer, schätzt die App sie: zwei Minuten je Satz samt Pause, bei Sekunden-Übungen die Sekunden plus eine Minute Pause, sonst sechs Minuten je Kilometer. Eintragen lässt sich nur, was schon gemacht ist, keine Bewegung in der Zukunft. Essen und Gewicht geben keine Punkte. Gespeichert werden Punkte nicht, die App rechnet sie immer aus den Einträgen.
 
-Die Bestenliste vergleicht nur deine eigenen Wochen miteinander. Die 17 Etappen gibt es für Punkte (100 bis 10.000), Tage in Folge (3 bis 30), Zeit (5 bis 100 Stunden) und Strecke (10 bis 500 km). Sie stehen in `Points.kt`.
+Die Bestenliste vergleicht nur deine eigenen Wochen miteinander. Die 21 Etappen gibt es für Punkte (100 bis 10.000), Tage in Folge (3 bis 30), Zeit (5 bis 100 Stunden), Schritte (10.000 bis 1 Million) und Strecke (10 bis 500 km). Sie stehen in `Points.kt`.
 
 ## Live-Tracking und Schritte
 
-„Live tracken“ steht unter „Heute“. Die Aufzeichnung läuft auch bei ausgeschaltetem Bildschirm weiter, pausieren geht auch über die Benachrichtigung. Gespeichert zählt sie wie jede andere Bewegung, Schritte allein geben keine Punkte.
+„Live tracken“ steht unter „Heute“. Die Aufzeichnung läuft auch bei ausgeschaltetem Bildschirm weiter, pausieren geht auch über die Benachrichtigung. Gespeichert zählt sie wie jede andere Bewegung.
 
 Den Schrittzähler schaltest du ebenfalls unter „Heute“ ein und aus, am Anfang ist er aus. Das Zählen übernimmt der Sensor-Chip des Handys, die App holt den Stand im Hintergrund nur etwa alle fünf Minuten ab. Android verlangt dafür eine dauerhafte Benachrichtigung; in den Android-Einstellungen lässt sie sich ausblenden.
 

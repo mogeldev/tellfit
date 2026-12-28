@@ -233,12 +233,7 @@ internal fun StepRow(today: LocalDate) {
     if (history) AlertDialog(
         onDismissRequest = { history = false },
         title = { Text(tr("Deine Schritte", "Your steps")) },
-        text = { PointsChart(remember(steps, today) { stepBars(steps, today) }, Modifier) { tr("${num(it.toDouble())} Schritte", "${num(it.toDouble())} steps") } },
+        text = { PointsChart(remember(steps, today) { dayBars(scores(emptyList(), steps, today), today, Score::steps) }, Modifier, ::stepText) },
         confirmButton = { TextButton({ history = false }) { Text(tr("Fertig", "Done")) } },
     )
-}
-
-internal fun stepBars(steps: List<JSONObject>, today: LocalDate): List<PointsBar> {
-    val byDay = steps.associate { it.optString("date") to it.optInt("steps") }
-    return (13L downTo 0L).map { today.minusDays(it) }.map { PointsBar("${it.dayOfMonth}", if (it == today) tr("Heute", "Today") else it.format(DAY), byDay["$it"] ?: 0) }
 }

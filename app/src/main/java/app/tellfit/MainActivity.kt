@@ -740,6 +740,7 @@ internal fun rememberToday(): LocalDate {
 private fun TodayTab() {
     val ctx = LocalContext.current
     val activity = watch("activity")
+    val steps = watch("steps")
     watch("fitness"); watch("plans")
     val nudges = watch("nudges")
     watch("goals")
@@ -756,7 +757,8 @@ private fun TodayTab() {
             item {
                 val done = weekMinutes(activity, today)
                 val goal = weekGoal()
-                val days = streak(scores(activity, today), today)
+                val scores = remember(activity, steps, today) { scores(activity, steps, today) }
+                val days = streak(scores, today)
                 Card({ aiming = true }, Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(tr("$done von $goal Minuten diese Woche", "$done of $goal minutes this week"), style = MaterialTheme.typography.titleLarge)
@@ -764,7 +766,7 @@ private fun TodayTab() {
                         Text(
                             when {
                                 days > 1 -> tr("$days Tage in Folge", "$days days in a row")
-                                minutes(activity, today, today) > 0 -> tr("Heute schon bewegt", "Already moved today")
+                                scores.lastOrNull()?.let { it.date == today && it.run > 0 } == true -> tr("Heute schon bewegt", "Already moved today")
                                 else -> tr("Heute noch nichts, auch fünf Minuten zählen", "Nothing yet today, even five minutes count")
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
