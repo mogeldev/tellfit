@@ -1,5 +1,7 @@
 # Tellfit
 
+[![Build Status](https://github.com/mogeldev/tellfit/actions/workflows/build.yml/badge.svg)](https://github.com/mogeldev/tellfit/actions/workflows/build.yml)
+
 **Dein KI-Agent, der dich zum Bewegen bringt.**
 
 **[⬇️ Neueste Version herunterladen](https://github.com/mogeldev/tellfit/releases/latest)** · Android 10 oder neuer
